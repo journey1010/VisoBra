@@ -12,7 +12,6 @@ class Qr extends FormRequest
 {
     protected $stopOnFirstFailure = true;
 
-
     protected function failedValidation(Validator $validator)
     {
         $jsonResponse = new JsonResponse([
