@@ -117,35 +117,31 @@ class ContratacionesEndpoint implements DataHandler
         ]);
     }
 
-    public function update(int $id, array $data)
+    public function update(int $id, array $data): void
     {
-        $store = [];
-        
-        foreach ($data as $index => $item) {
-            if($index == 'obra_id'){
-                continue;
-            }
-            $store[$index] = [
-                'FEC_CONVOCATORIA' => $item['FEC_CONVOCATORIA'],
-                'NUM_CONTRATO' => $item['NUM_CONTRATO'],
-                'DES_PROCESO' => $item['DES_PROCESO'],
-                'FEC_SUSCRIPCION' => $item['FEC_SUSCRIPCION'],
-                'NOM_CONTRATISTA' => $item['NOM_CONTRATISTA'],
-                'URL_CONTRATO' => $item['URL_CONTRATO'],
-                'MTO_TOTAL' => $item['MTO_TOTAL'],
-            ];
+        $store = array_filter(array_map(function ($item) {
+            // Eliminar claves con valores nulos
+            $filteredItem = array_filter([
+                'FEC_CONVOCATORIA' => $item['FEC_CONVOCATORIA'] ?? null,
+                'NUM_CONTRATO' => $item['NUM_CONTRATO'] ?? null,
+                'DES_PROCESO' => $item['DES_PROCESO'] ?? null,
+                'FEC_SUSCRIPCION' => $item['FEC_SUSCRIPCION'] ?? null,
+                'NOM_CONTRATISTA' => $item['NOM_CONTRATISTA'] ?? null,
+                'URL_CONTRATO' => $item['URL_CONTRATO'] ?? null,
+                'MTO_TOTAL' => $item['MTO_TOTAL'] ?? null,
+            ], fn($value) => !is_null($value)); // Elimina valores nulos
+            
+            return !empty($filteredItem) ? $filteredItem : null; // Elimina registros vacíos
+        }, $data));
+    
+        if (empty($store)) {
+            return;
         }
-        
-        $contrataciones = Contrataciones::where('obra_id', $id)->first(); 
-        if ($contrataciones) {
-            $contrataciones->contrataciones = $store;
-            $contrataciones->save();
-        } else {
-            Contrataciones::create([
-                'obra_id' => $id,
-                'contrataciones' => $store 
-            ]);
-        }
+    
+        Contrataciones::updateOrCreate(
+            ['obra_id' => $id],
+            ['contrataciones' => $store]
+        );
     }
-
+    
 }
