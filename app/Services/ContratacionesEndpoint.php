@@ -138,7 +138,7 @@ class ContratacionesEndpoint implements DataHandler
         
         $contrataciones = Contrataciones::where('obra_id', $id)->first(); 
         if ($contrataciones) {
-            $contrataciones->files_path = $store;
+            $contrataciones->contrataciones = $store;
             $contrataciones->save();
         } else {
             Contrataciones::create([
