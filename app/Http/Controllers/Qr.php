@@ -30,7 +30,7 @@ class Qr extends Controller
                 'logoResizeToWidth' => $logoResizeToWidth/2,
                 'logoPunchoutBackground' => false,
                 'roundBlockSizeMode' => 'Margin',
-                'blockColor' => [9,137,90]
+                'blockColor' => [0,0,0]
             ]);
 
             $path = $qr->make();
@@ -60,7 +60,7 @@ class Qr extends Controller
                 'logoResizeToWidth' => $logoResizeToWidth/2,
                 'logoPunchoutBackground' => false,
                 'roundBlockSizeMode' => 'Margin',
-                'blockColor' => [205,49,51]
+                'blockColor' => [0,0,0]
             ]);
 
             $path = $qr->make();
@@ -90,7 +90,7 @@ class Qr extends Controller
                 'logoResizeToWidth' => $logoResizeToWidth / 2,
                 'logoPunchoutBackground' => false,
                 'roundBlockSizeMode' => 'Margin',
-                'blockColor' => [9,137,90]
+                'blockColor' => [0,0,0]
             ]);
     
             $path = $qr->make();
