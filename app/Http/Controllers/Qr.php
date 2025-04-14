@@ -50,8 +50,8 @@ class Qr extends Controller
     {
         try{
             $logo = storage_path('img/logo.png');
-            $logoResizeToWidth = $request->size ?? 400; 
-            $qr = new QrMaker($request->url, $logo, 600);
+            $logoResizeToWidth = $request->size ?? 200; 
+            $qr = new QrMaker($request->url, $logo, 700);
 
             $qr->configure([
                 'size' => $request->size ?? 400,

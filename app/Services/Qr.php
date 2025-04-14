@@ -29,28 +29,28 @@ class Qr{
     /**
      * @return string path file of Qr Code
      */
-    public function  make(): string
+    public function make(): string
     {
         $result = Builder::create()
                             ->writer(new PngWriter())
                             ->writerOptions([])
                             ->data($this->data)
                             ->encoding(new Encoding('UTF-8'))
-                            ->errorCorrectionLevel(ErrorCorrectionLevel::High)
+                            ->errorCorrectionLevel(ErrorCorrectionLevel::Quartile)
                             ->size($this->size)
-                            ->margin(10)
+                            ->margin($this->margin) // Usa la propiedad $margin
                             ->roundBlockSizeMode(RoundBlockSizeMode::Shrink)
                             ->foregroundColor(new Color($this->blockColor[0], $this->blockColor[1], $this->blockColor[2]))
-                            ->backgroundColor(new Color($this->backgroundColor[0],$this->backgroundColor[1], $this->backgroundColor[2]))
+                            ->backgroundColor(new Color($this->backgroundColor[0], $this->backgroundColor[1], $this->backgroundColor[2]))
                             ->logoPath($this->img)
                             ->logoPunchoutBackground($this->logoPunchoutBackground)
-                            ->logoResizeToWidth($this->logoResizeToWidth)
+                            ->logoResizeToWidth(min($this->logoResizeToWidth, $this->size / 4)) // Ajusta el tamaño del logo
                             ->validateResult(false)
                             ->build();
-
-         $filePath = storage_path('app/public/'. random_int(2330,4666) . '-qr.png');
-         $result->saveToFile($filePath);
-     
+    
+        $filePath = storage_path('app/public/'. random_int(2330,4666) . '-qr.png');
+        $result->saveToFile($filePath);
+    
         return $filePath;
     }
 
