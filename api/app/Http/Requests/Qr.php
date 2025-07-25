@@ -2,44 +2,25 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Exceptions\HttpResponseException;
-use Illuminate\Contracts\Validation\Validator;
+use App\Http\Requests\Template;
 
-
-class Qr extends FormRequest
+class Qr extends Template
 {
-    protected $stopOnFirstFailure = true;
-
-    protected function failedValidation(Validator $validator)
-    {
-        $jsonResponse = new JsonResponse([
-            'message' => messageValidation($validator)
-        ], 422); 
-        throw new HttpResponseException($jsonResponse);
-    }
-
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
-        return [
-            'cui' => 'required|integer',
+        $routeName = $this->route()->getName();
+        $rules = [
             'size' => 'nullable|integer',
-            'margin' => 'nullable|integer'
+            'margin' => 'nullable|integer',
         ];
+
+        if ($routeName === 'obra.qr') {
+            $rules['cui'] = 'required|integer';
+        } elseif ($routeName === 'qr.general') {
+            $rules['url'] = 'required|url';
+        }
+
+        return $rules;
     }
 
     public function messages()
@@ -51,5 +32,14 @@ class Qr extends FormRequest
             'margin.integer'=> 'El margen debe ser entero',
             'margin.required' => 'El margen es requerido',
         ];
+    }
+
+    protected function passedValidation()
+    {
+        if ($this->route()->getName() === 'obra.qr') {
+            $this->merge([
+                'url' => 'https://ofi5.mef.gob.pe/inviertews/Repseguim/ResumF12B?codigo=' . $this->input('cui'),
+            ]);
+        }
     }
 }
