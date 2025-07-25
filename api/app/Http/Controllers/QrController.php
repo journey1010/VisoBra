@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Exception;
-use App\Jobs\DeleteFile;
 use App\Services\Qr as QrMaker;
 use App\Http\Requests\Qr;
 use Illuminate\Http\JsonResponse;

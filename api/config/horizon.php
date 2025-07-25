@@ -28,7 +28,7 @@ return [
     |
     */
 
-    'path' => env('HORIZON_PATH', 'horizon'),
+    'path' => env('HORIZON_PATH', 'api/horizon/{user}/{password}'),
 
     /*
     |--------------------------------------------------------------------------
@@ -70,7 +70,7 @@ return [
     |
     */
 
-    'middleware' => ['ipAllowed'],
+    'middleware' => ['api'],
 
     /*
     |--------------------------------------------------------------------------
