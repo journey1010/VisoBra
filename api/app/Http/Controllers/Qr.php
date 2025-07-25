@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use Exception;
-use App\Http\Requests\Qr as QrRequest;
-use App\Http\Requests\QrGeneral;
-use Illuminate\Http\JsonResponse;
 use App\Jobs\DeleteFile;
 use App\Services\Qr as QrMaker;
+use App\Http\Requests\QrGeneral;
+use Illuminate\Http\JsonResponse;
+use App\Http\Requests\Qr as QrRequest;
+use Illuminate\Support\Facades\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class Qr extends Controller
@@ -46,37 +47,7 @@ class Qr extends Controller
         }
     }
 
-    public function makerGeneral(QrGeneral $request): JsonResponse
-    {
-        try{
-            $logo = storage_path('img/logo.png');
-            $logoResizeToWidth = $request->size ?? 200; 
-            $qr = new QrMaker($request->url, $logo, 700);
-
-            $qr->configure([
-                'size' => $request->size ?? 400,
-                'margin' => $request->margin ?? 10,
-                'backgroundColor' => [255,255,255],
-                'logoResizeToWidth' => $logoResizeToWidth/2,
-                'logoPunchoutBackground' => false,
-                'roundBlockSizeMode' => 'Margin',
-                'blockColor' => [0,0,0]
-            ]);
-
-            $path = $qr->make();
-            $relativePath = str_replace(storage_path('app/public'), 'storage', $path);
-
-            DeleteFile::dispatch($path)->delay(now()->addMinutes(1));
-
-            return response()->json([
-                'url' => $relativePath,
-            ]);
-        }catch(Exception $e){
-            return $this->defaultResponse();
-        }
-    }
-    
-    public function downloadQr(QrGeneral $request): BinaryFileResponse|JsonResponse
+    public function makerGeneral(QrGeneral $request): BinaryFileResponse|JsonResponse
     {
         try{
             $logo = storage_path('img/logo.png');
@@ -96,20 +67,16 @@ class Qr extends Controller
             $path = $qr->make();
             $filename = basename($path);
     
-            // Configurar las cabeceras para forzar la descarga y permitir CORS
             $headers = [
                 'Content-Type' => 'image/png',
                 'Content-Disposition' => 'attachment; filename="' . $filename . '"',
                 'Access-Control-Allow-Origin' => '*', // Permitir acceso desde cualquier dominio
             ];
     
-            // Eliminar el archivo después de 1 minuto
-            DeleteFile::dispatch($path)->delay(now()->addMinutes(1));
-    
-            // Devolver el archivo como respuesta de descarga con las cabeceras CORS
-            return response()->download($path, $filename, $headers);
-        } catch (Exception $e){
+            return Response::download($path, $filename, $headers)->deleteFileAfterSend(true);
+        }catch(Exception $e){
             return $this->defaultResponse();
         }
     }
+    
 }

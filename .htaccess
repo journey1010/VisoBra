@@ -1,0 +1,11 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Redirigir todas las solicitudes con /api al directorio de Laravel (backend)
+    RewriteCond %{REQUEST_URI} ^/api
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ /api/public/index.php [L]
+
+    # Redirigir todas las demás solicitudes al directorio del frontend
+    RewriteRule ^(.*)$ /web/$1 [L]
+</IfModule>
