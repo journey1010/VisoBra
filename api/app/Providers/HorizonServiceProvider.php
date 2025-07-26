@@ -27,14 +27,8 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
      */
     protected function gate(): void
     {
-        Gate::define('viewHorizon', function (Request $request) {
-            $email    = $request->route('user');     
-            $password = $request->route('password'); 
-
-            $envEmail    = env('HORIZON_USER_EMAIL');
-            $envPassword = env('HORIZON_USER_PASSWORD');
-
-            return $email === $envEmail && $password === $envPassword;
+        Gate::define('viewHorizon', function (?Request $request = null) {
+            return true; 
         });
     }
 }

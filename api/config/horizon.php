@@ -28,7 +28,8 @@ return [
     |
     */
 
-    'path' => env('HORIZON_PATH', 'api/horizon/{user}/{password}'),
+    'path' => env('HORIZON_PATH', 'api/' .  env('HORIZON_HASH') . '/horizon'),
+
 
     /*
     |--------------------------------------------------------------------------
