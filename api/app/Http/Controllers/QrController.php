@@ -40,7 +40,7 @@ class QrController extends Controller
     
             return Response::download($path, $filename, $headers)->deleteFileAfterSend(true);
         } catch (Exception $e) {
-            return $this->defaultResponse();
+            return $this->defaultResponse($e);
         }
     }
 }
