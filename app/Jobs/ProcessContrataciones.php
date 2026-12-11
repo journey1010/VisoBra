@@ -2,33 +2,24 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\ReportsScrapeFailures;
+use App\Scraping\Application\UseCase\SyncContrataciones;
+use App\Scraping\Application\UseCase\SyncMode;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use App\Services\HttpClient;
-use App\Services\Mailer;
-use App\Services\Notify;
-use App\Services\Reporting;
-use App\Services\ContratacionesEndpoint;
-use App\Exceptions\DataHandlerException;
-
 
 class ProcessContrataciones implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, ReportsScrapeFailures;
 
-    /**
-     * Foreign key of obra
-     */
+    /** Foreign key of obra */
     public $id;
-    public  $codigoSnip;
+    public $codigoSnip;
     public $method;
 
-    /**
-     * Create a new job instance.
-     */
     public function __construct(int $id, int|string $codigoSnip, string $method)
     {
         $this->id = $id;
@@ -36,35 +27,9 @@ class ProcessContrataciones implements ShouldQueue
         $this->method = strtolower($method);
     }
 
-    /**
-     * Execute the job.
-     */
-    public function handle(): void
+    public function handle(SyncContrataciones $sync): void
     {
-        try{
-            $contrataciones  = new ContratacionesEndpoint(new HttpClient());
-            $contrataciones->configureHttpClient();
-            $contrataciones->changeParams(['id' => $this->codigoSnip]);
-            $response = $contrataciones->fetchValidateResponse();
-            if($response === null){
-                return;
-            }
-            $response['obra_id'] = $this->id;
-            switch($this->method){
-                case 'store':
-                    $contrataciones->store($response);                    
-                    break;
-                case 'update':
-                    $contrataciones->update($this->id, $response);
-                    break;
-                default:
-                    throw new DataHandlerException('Contrataciones job: Metodo no encontrado . Linea 60 App\Job\ProccessContrataciones');
-                    break;
-            }
-
-        }catch(\Exception $e){
-            Reporting::loggin($e, 100);
-        }
+        $this->guarded(fn () => $sync->handle($this->id, $this->codigoSnip, SyncMode::parse($this->method)));
     }
 
     public function tags(): array

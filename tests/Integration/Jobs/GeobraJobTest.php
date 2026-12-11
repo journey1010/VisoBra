@@ -26,7 +26,7 @@ class GeobraJobTest extends TestCase
         Http::fake(['*' => Http::response(Fixtures::load('geobra'), 200)]);
         $this->expectNoCriticalLog();
 
-        (new ProcessGeobra($obra->id, 2192666))->handle();
+        ProcessGeobra::dispatchSync($obra->id, 2192666);
 
         $geo = Geobra::where('obras_id', $obra->id)->firstOrFail();
         $this->assertSame('IQUITOS', $geo->distrito);
@@ -42,22 +42,22 @@ class GeobraJobTest extends TestCase
         Http::fake(['*' => Http::response(['features' => []], 200)]);
         $this->expectCriticalLog('Fallo al obtener datos');
 
-        (new ProcessGeobra($obra->id, 2192666))->handle();
+        ProcessGeobra::dispatchSync($obra->id, 2192666);
 
         $this->assertSame(0, Geobra::count());
         $this->assertSame(1, Obras::count());
     }
 
-    public function test_unknown_department_pinned_is_logged_as_validation_failure_and_obra_is_kept(): void
+    public function test_unknown_department_is_reported_and_nothing_is_deleted(): void
     {
         $this->seedLoreto();
         $obra = $this->makeObra();
         $payload = Fixtures::load('geobra');
         $payload['features'][0]['attributes']['DEPARTAMEN'] = 'NOEXISTE';
         Http::fake(['*' => Http::response($payload, 200)]);
-        $this->expectCriticalLog('Fallo en validacion de datos en geobraendpoint');
+        $this->expectCriticalLog('Fallo al obtener datos');
 
-        (new ProcessGeobra($obra->id, 2192666))->handle();
+        ProcessGeobra::dispatchSync($obra->id, 2192666);
 
         $this->assertSame(1, Obras::count());
         $this->assertSame(0, Geobra::count());
@@ -75,7 +75,7 @@ class GeobraJobTest extends TestCase
         $this->makeGeo($swapped->id, coords: [-3.75, -73.25]);
         $this->makeGeo($correct->id, coords: [-73.25, -3.75]);
 
-        (new FixUbication())->handle();
+        FixUbication::dispatchSync();
 
         foreach ([$swapped, $correct] as $obra) {
             $p = DB::selectOne('SELECT ST_X(coordenadas) x, ST_Y(coordenadas) y FROM geo_obra WHERE obras_id = ?', [$obra->id]);

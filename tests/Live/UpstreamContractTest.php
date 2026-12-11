@@ -2,82 +2,56 @@
 
 namespace Tests\Live;
 
-use App\Services\ContratacionesEndpoint;
-use App\Services\ExcelEndpoint;
-use App\Services\FotoEndpoint;
-use App\Services\GeobraEndpoint;
-use App\Services\HttpClient;
-use App\Services\ObrasEndpoint;
-use App\Services\ObrasSsiEndpoint;
-use App\Services\SpreedSheetHandler;
-use Tests\Support\SeedsData;
+use App\Scraping\Application\Port\SourceGateway;
+use App\Scraping\Domain\Source;
+use App\Scraping\Domain\Sources;
 
 class UpstreamContractTest extends LiveTestCase
 {
-    use SeedsData;
+
+    private function fetch(Source $source, array $params = []): array|string|null
+    {
+        return app(SourceGateway::class)->fetch($source, $params);
+    }
 
     public function test_obras_list_still_returns_every_expected_key(): void
     {
-        $endpoint = new ObrasEndpoint(new HttpClient());
-        $endpoint->configureHttpClient(3, 500, 60);
+        $response = $this->fetch(Sources::obras());
 
-        $response = $endpoint->fetchValidateResponse();
-
-        $this->assertNotNull($response, 'MEF consulta avanzada no cumple el contrato: faltan claves de ' . implode(',', $endpoint->getExpectedKeys()));
-        $this->assertArrayHasKey('TotalRows', $response);
-        $this->assertArrayHasKey('PageSize', $response);
-        $this->assertArrayHasKey('TotalPage', $response);
+        $this->assertNotNull($response, 'MEF consulta avanzada no cumple el contrato: faltan claves de ' . implode(',', Sources::obras()->expectedKeys));
+        foreach (['TotalRows', 'PageSize', 'TotalPage'] as $key) {
+            $this->assertArrayHasKey($key, $response);
+        }
     }
 
     public function test_ssi_detail_still_returns_every_expected_key(): void
     {
-        $endpoint = new ObrasSsiEndpoint(new HttpClient());
-        $endpoint->configureHttpClient(3, 500, 60);
-        $endpoint->changeParams(['id' => $this->cui()]);
-
-        $this->assertNotNull($endpoint->fetchValidateResponse(), 'MEF SSI no cumple el contrato para el CUI ' . $this->cui());
+        $this->assertNotNull($this->fetch(Sources::obrasSsi(), ['id' => $this->cui()]), 'MEF SSI no cumple el contrato para el CUI ' . $this->cui());
     }
 
     public function test_contrataciones_still_returns_every_expected_key(): void
     {
-        $endpoint = new ContratacionesEndpoint(new HttpClient());
-        $endpoint->configureHttpClient(3, 500, 60);
-        $endpoint->changeParams(['id' => $this->snip()]);
-
-        $this->assertNotNull($endpoint->fetchValidateResponse(), 'MEF contrataciones no cumple el contrato para el SNIP ' . $this->snip());
+        $this->assertNotNull($this->fetch(Sources::contrataciones(), ['id' => $this->snip()]), 'MEF contrataciones no cumple el contrato para el SNIP ' . $this->snip());
     }
 
     public function test_fotos_still_returns_every_expected_key(): void
     {
-        $endpoint = new FotoEndpoint(new HttpClient());
-        $endpoint->configureHttpClient(3, 500, 60);
-        $endpoint->changeParams(['id' => $this->cui()]);
-
-        $this->assertNotNull($endpoint->fetchValidateResponse(), 'MEF fotos no cumple el contrato para el CUI ' . $this->cui());
+        $this->assertNotNull($this->fetch(Sources::fotos(), ['id' => $this->cui()]), 'MEF fotos no cumple el contrato para el CUI ' . $this->cui());
     }
 
     public function test_geoinvierte_still_returns_location_attributes(): void
     {
-        $this->seedLoreto();
-        $endpoint = new GeobraEndpoint(new HttpClient());
-        $endpoint->configureHttpClient(3, 500, 60);
-        $endpoint->changeParams(['where' => $this->cui()]);
+        $where = "UPPER(COD_UNICO) LIKE '%" . $this->cui() . "%'";
 
-        $this->assertNotNull($endpoint->fetchValidateResponse(), 'Geoinvierte no cumple el contrato para el CUI ' . $this->cui());
+        $found = $this->fetch(Sources::geobra(0), ['where' => $where]) ?? $this->fetch(Sources::geobra(1), ['where' => $where]);
+
+        $this->assertNotNull($found, 'Geoinvierte no cumple el contrato para el CUI ' . $this->cui());
     }
 
-    public function test_excel_export_returns_the_content_type_the_endpoint_expects(): void
+    public function test_excel_export_returns_the_content_type_the_source_expects(): void
     {
-        $http = new HttpClient();
-        $endpoint = new ExcelEndpoint($http, new SpreedSheetHandler());
-        $endpoint->configureHttpClient(2, 500, 300);
-        $endpoint->changeParams(['dpto' => 0, 'prov' => 0, 'dist' => 0, 'plie' => 16, 'tipo' => 'GR']);
+        $body = $this->fetch(Sources::obrasExcel(), ['dpto' => 0, 'prov' => 0, 'dist' => 0, 'plie' => 16, 'tipo' => 'GR']);
 
-        $body = $endpoint->fetchValidateResponse();
-
-        $this->assertNotNull(
-            $body,
-            'Content-Type recibido: ' . $http->response?->header('Content-Type') . ' (esperado: ' . $endpoint->getExpectedKeys()[0] . ')'
-        );
+        $this->assertNotNull($body, 'El export Excel no devolvio un content-type esperado: ' . implode(',', Sources::obrasExcel()->expectedKeys));
     }
 }

@@ -44,7 +44,7 @@ class ExcelJobTest extends TestCase
         $this->fakeSheet();
         $this->expectNoCriticalLog();
 
-        (new ProcessFromExcel(['tipo' => 'DPTO'], 'store', 'endpoint_excel_2'))->handle();
+        ProcessFromExcel::dispatchSync(['tipo' => 'DPTO'], 'store', 'endpoint_excel_2');
 
         $this->assertEqualsCanonicalizing(['111', '222', '333'], Obras::pluck('codigo_unico_inversion')->all());
         $meta = Metadata::where('endpoint_name', 'endpoint_excel_2')->firstOrFail();
@@ -57,7 +57,7 @@ class ExcelJobTest extends TestCase
         Metadata::create(['pages_size' => 1, 'total_rows' => 1, 'total_pages' => 1, 'endpoint_name' => 'endpoint_excel_2']);
         $this->fakeSheet();
 
-        (new ProcessFromExcel([], 'STORE', 'endpoint_excel_2'))->handle();
+        ProcessFromExcel::dispatchSync([], 'STORE', 'endpoint_excel_2');
 
         $this->assertSame(1, Metadata::where('endpoint_name', 'endpoint_excel_2')->count());
         $this->assertSame(1, Metadata::where('endpoint_name', 'endpoint_excel_2')->value('total_rows'));
@@ -68,46 +68,56 @@ class ExcelJobTest extends TestCase
         Metadata::create(['pages_size' => 1, 'total_rows' => 1, 'total_pages' => 1, 'endpoint_name' => 'endpoint_excel_1']);
         $this->fakeSheet();
 
-        (new ProcessFromExcel(['tipo' => 'GR'], 'update', 'endpoint_excel_1'))->handle();
+        ProcessFromExcel::dispatchSync(['tipo' => 'GR'], 'update', 'endpoint_excel_1');
 
         $this->assertEqualsCanonicalizing(['222', '333'], Obras::pluck('codigo_unico_inversion')->all());
         $this->assertSame(3, Metadata::where('endpoint_name', 'endpoint_excel_1')->value('total_rows'));
     }
 
-    public function test_update_without_new_rows_pinned_leaves_the_downloaded_file_behind(): void
+    public function test_update_without_new_rows_leaves_no_downloaded_file_behind(): void
     {
         Metadata::create(['pages_size' => 3, 'total_rows' => 3, 'total_pages' => 3, 'endpoint_name' => 'endpoint_excel_1']);
         $this->fakeSheet();
 
-        (new ProcessFromExcel([], 'update', 'endpoint_excel_1'))->handle();
+        ProcessFromExcel::dispatchSync([], 'update', 'endpoint_excel_1');
 
         $this->assertSame(0, Obras::count());
-        $this->assertCount(1, Storage::disk('local')->allFiles());
+        $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
     public function test_unexpected_content_type_is_logged(): void
     {
-        $this->fakeSheet('application/' . self::TYPE);
+        $this->fakeSheet('text/html');
         $this->expectCriticalLog('Falla al obtener datos');
 
-        (new ProcessFromExcel([], 'store', 'endpoint_excel_2'))->handle();
+        ProcessFromExcel::dispatchSync([], 'store', 'endpoint_excel_2');
 
         $this->assertSame(0, Obras::count());
+    }
+
+    public function test_content_type_with_application_prefix_is_accepted(): void
+    {
+        $this->fakeSheet('application/' . self::TYPE);
+        $this->expectNoCriticalLog();
+
+        ProcessFromExcel::dispatchSync([], 'store', 'endpoint_excel_2');
+
+        $this->assertSame(3, Obras::count());
     }
 
     public function test_unknown_method_is_logged(): void
     {
         $this->fakeSheet();
-        $this->expectCriticalLog('Método no válido');
+        $this->expectCriticalLog('Metodo no encontrado');
 
-        (new ProcessFromExcel([], 'merge', 'endpoint_excel_2'))->handle();
+        ProcessFromExcel::dispatchSync([], 'merge', 'endpoint_excel_2');
     }
 
     public function test_request_uses_long_timeout_and_params(): void
     {
         $this->fakeSheet();
 
-        (new ProcessFromExcel(['tipo' => 'GR', 'plie' => 16], 'store', 'endpoint_excel_1'))->handle();
+        ProcessFromExcel::dispatchSync(['tipo' => 'GR', 'plie' => 16], 'store', 'endpoint_excel_1');
 
         Http::assertSent(fn ($r) => $r->method() === 'POST'
             && str_ends_with($r->url(), '/Ssi/expRepSSIDet')

@@ -36,7 +36,6 @@ function jsonDateToPhp(string|null $date){
     if(!$text){
         return null;
     }
-    $pattern   = '/[\x00-\x1F\x7F-\xFF]/';
-    $cleanText = preg_replace($pattern, '', $text);
+    $cleanText = preg_replace('/[\x00-\x1F\x7F\x{0080}-\x{009F}]/u', '', $text) ?? $text;
     return $cleanText;
  }

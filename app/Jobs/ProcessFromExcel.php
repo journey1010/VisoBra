@@ -2,82 +2,26 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\ReportsScrapeFailures;
+use App\Scraping\Application\UseCase\ImportObrasFromSheet;
+use App\Scraping\Application\UseCase\SyncMode;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-use App\Exceptions\DataHandlerException;
-use Exception;
-use App\Services\HttpClient;
-use App\Services\ExcelEndpoint;
-use App\Services\SpreedSheetHandler;
-use App\Services\Reporting;
-use App\Services\Notify;
-use App\Services\Mailer;
-use App\Models\Metadata;
-use Throwable;
-
 class ProcessFromExcel implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, ReportsScrapeFailures;
 
-    /**
-     * Create a new job instance.
-     */
     public function __construct(public array $data, public string $method, public string $name)
     {
-        //
     }
 
-    /**
-     * Execute the job.
-     */
-    public function handle(): void
+    public function handle(ImportObrasFromSheet $import): void
     {
-        try{
-            $obras = new ExcelEndpoint(new HttpClient, new SpreedSheetHandler);
-            $obras->changeParams($this->data);
-            $obras->configureHttpClient(3, 100, 1000);
-            $response = $obras->fetchValidateResponse();
-            if(!$response){
-                throw new DataHandlerException('Falla al obtener datos para obras, PoblarObrasFromExcelTable');
-            }
-
-            $toProcess = $obras->spreed->importSpreedSheet($obras->spreed->store($response));
-            $data = $toProcess->toArray();
-            $count = count($data);
-
-            $method = strtolower($this->method);
-            switch($method){
-                case 'store';
-                       if(!Metadata::where('endpoint_name', $this->name)->exists()){
-                            Metadata::create([
-                                'pages_size' => $count,
-                                'total_rows' => $count,
-                                'total_pages' => $count,
-                                'endpoint_name' => $this->name
-                            ]);
-                       }
-                       $obras->store($data);
-                    break;
-                case 'update':
-                    $registros = $obras->isThereNewData($this->name, $count, $count, $count);
-                    if (!$registros) {
-                        return;
-                    }
-                    $obras->update($registros, $data);
-                    break;
-                default:
-                    throw new Exception('Método no válido especificado.');
-                    break;
-            }
-            $obras->spreed->drop();
-
-        }catch(Throwable $e){
-            Reporting::loggin($e, 100);
-        }
+        $this->guarded(fn () => $import->handle($this->data, SyncMode::parse($this->method), $this->name));
     }
 
     public function tags(): array

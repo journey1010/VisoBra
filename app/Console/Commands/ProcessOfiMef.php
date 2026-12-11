@@ -2,41 +2,21 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use App\Models\Obras;
-use App\Jobs\ProcessObrasSSI;
 use App\Jobs\FixUbication;
+use App\Jobs\ProcessObrasSSI;
+use App\Scraping\Application\Port\ObraRepository;
+use Illuminate\Console\Command;
 
 class ProcessOfiMef extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'app:process-ofi-mef';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
     protected $description = 'processa ObrasSsiEndpoint';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle()
+    public function handle(ObraRepository $obras)
     {
-        $registros = Obras::select('id', 'codigo_unico_inversion')
-                            ->where(function($query) {
-                                $query->where('estado_inversion', '=', 'ACTIVO')
-                                    ->orWhereNull('estado_inversion');
-                            })
-                            ->whereNotNull('codigo_unico_inversion')
-                            ->get();
-        foreach($registros as $registro){
-            ProcessObrasSSI::dispatch($registro->id, $registro->codigo_unico_inversion);
+        foreach ($obras->idsForSsiRefresh() as $obra) {
+            ProcessObrasSSI::dispatch($obra['id'], $obra['cui']);
         }
 
         FixUbication::dispatch()->delay(3600);

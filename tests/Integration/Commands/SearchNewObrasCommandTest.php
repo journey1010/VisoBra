@@ -52,7 +52,7 @@ class SearchNewObrasCommandTest extends TestCase
         $this->assertSame(2, Metadata::where('endpoint_name', 'obras_endpoint')->value('total_rows'));
     }
 
-    public function test_pinned_second_request_uses_new_row_count_as_page_index_and_size(): void
+    public function test_second_request_asks_for_page_one_sized_to_the_new_rows(): void
     {
         Queue::fake();
         $this->metadata(0);
@@ -65,7 +65,7 @@ class SearchNewObrasCommandTest extends TestCase
         $this->assertSame(1, $requests[0]['PageSize']);
         $this->assertSame(1, $requests[0]['PageIndex']);
         $this->assertSame(2, $requests[1]['PageSize']);
-        $this->assertSame(2, $requests[1]['PageIndex']);
+        $this->assertSame(1, $requests[1]['PageIndex']);
     }
 
     public function test_no_new_rows_means_no_second_request_and_no_jobs(): void
@@ -92,8 +92,8 @@ class SearchNewObrasCommandTest extends TestCase
         $this->artisan('app:search-new-obras')->assertSuccessful();
 
         Mail::assertSent(NotifyError::class, fn (NotifyError $m) => $m->hasTo('soporteapps@regionloreto.gob.pe')
-            && str_contains($m->message, 'No hay registro de metadatos')
-            && $m->data === 'Fallo en visoobra al obtener datos');
+            && $m->message === 'Fallo en visoobra al obtener datos'
+            && str_contains($m->data, 'No hay registro de metadatos'));
         Queue::assertNothingPushed();
     }
 
@@ -109,5 +109,19 @@ class SearchNewObrasCommandTest extends TestCase
 
         Mail::assertSent(NotifyError::class, 1);
         $this->assertSame(0, Obras::count());
+    }
+
+    public function test_a_shrunken_upstream_total_is_remembered_without_scraping(): void
+    {
+        Queue::fake();
+        $this->metadata(10);
+        Http::fake(['*' => Http::response(Fixtures::load('obras_list'), 200)]);
+        $this->expectNoCriticalLog();
+
+        $this->artisan('app:search-new-obras')->assertSuccessful();
+
+        Http::assertSentCount(1);
+        $this->assertSame(2, Metadata::where('endpoint_name', 'obras_endpoint')->value('total_rows'));
+        Queue::assertNothingPushed();
     }
 }

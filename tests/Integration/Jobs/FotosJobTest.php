@@ -24,7 +24,7 @@ class FotosJobTest extends TestCase
         Http::fake(['*' => Http::response(Fixtures::load('fotos'), 200)]);
         $this->expectNoCriticalLog();
 
-        (new ProccessFotos($obra->id, 2192666, 'STORE'))->handle();
+        ProccessFotos::dispatchSync($obra->id, 2192666, 'STORE');
 
         $this->assertSame(self::PHOTOS, Fotos::where('obra_id', $obra->id)->firstOrFail()->files_path);
         Http::assertSent(fn (Request $r) => $r->method() === 'POST'
@@ -38,7 +38,7 @@ class FotosJobTest extends TestCase
         Fotos::create(['obra_id' => $obra->id, 'files_path' => [['https://old.test/x.jpg']]]);
         Http::fake(['*' => Http::response(Fixtures::load('fotos'), 200)]);
 
-        (new ProccessFotos($obra->id, 2192666, 'update'))->handle();
+        ProccessFotos::dispatchSync($obra->id, 2192666, 'update');
 
         $this->assertSame(self::PHOTOS, Fotos::where('obra_id', $obra->id)->first()->files_path);
     }
@@ -49,7 +49,7 @@ class FotosJobTest extends TestCase
         Http::fake(['*' => Http::response(Fixtures::withoutKey('fotos', 'RUTA_FOTO_2'), 200)]);
         $this->expectNoCriticalLog();
 
-        (new ProccessFotos($obra->id, 2192666, 'store'))->handle();
+        ProccessFotos::dispatchSync($obra->id, 2192666, 'store');
 
         $this->assertSame(0, Fotos::count());
     }
@@ -60,7 +60,7 @@ class FotosJobTest extends TestCase
         Http::fake(['*' => Http::response(Fixtures::load('fotos'), 200)]);
         $this->expectCriticalLog('Metodo no encontrado');
 
-        (new ProccessFotos($obra->id, 2192666, 'delete'))->handle();
+        ProccessFotos::dispatchSync($obra->id, 2192666, 'delete');
 
         $this->assertSame(0, Fotos::count());
     }
@@ -71,7 +71,7 @@ class FotosJobTest extends TestCase
         Http::fake(['*' => Http::response('boom', 500)]);
         $this->expectCriticalLog();
 
-        (new ProccessFotos($obra->id, 2192666, 'store'))->handle();
+        ProccessFotos::dispatchSync($obra->id, 2192666, 'store');
 
         $this->assertSame(0, Fotos::count());
     }

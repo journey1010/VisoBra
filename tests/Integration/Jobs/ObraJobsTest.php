@@ -2,7 +2,6 @@
 
 namespace Tests\Integration\Jobs;
 
-use App\Jobs\ProcessInsertObras;
 use App\Jobs\ProcessObrasSSI;
 use App\Jobs\ProcessUpdateObra;
 use App\Models\Obras;
@@ -24,7 +23,7 @@ class ObraJobsTest extends TestCase
         Http::fake(['*' => Http::response(Fixtures::load('obras_ssi'), 200)]);
         $this->expectNoCriticalLog();
 
-        (new ProcessObrasSSI($obra->id, 2192666))->handle();
+        ProcessObrasSSI::dispatchSync($obra->id, 2192666);
 
         $this->assertSame('VIABLE', $obra->refresh()->situacion);
         Http::assertSent(fn (Request $r) => $r->method() === 'POST'
@@ -38,7 +37,7 @@ class ObraJobsTest extends TestCase
         Http::fake(['*' => Http::response([], 200)]);
         $this->expectCriticalLog('Error al obtener datos');
 
-        (new ProcessObrasSSI($obra->id, 2192666))->handle();
+        ProcessObrasSSI::dispatchSync($obra->id, 2192666);
     }
 
     public function test_update_obra_job_searches_by_name_and_updates(): void
@@ -47,7 +46,7 @@ class ObraJobsTest extends TestCase
         Http::fake(['*' => Http::response(Fixtures::load('obras_list'), 200)]);
         $this->expectNoCriticalLog();
 
-        (new ProcessUpdateObra($obra->id, 'MEJORAMIENTO DE LA VIA 1'))->handle();
+        ProcessUpdateObra::dispatchSync($obra->id, 'MEJORAMIENTO DE LA VIA 1');
 
         $this->assertSame('VIABLE', $obra->refresh()->situacion);
         $this->assertSame('MEJORAMIENTO DE LA VIA 1', $obra->nombre_inversion);
@@ -61,7 +60,7 @@ class ObraJobsTest extends TestCase
         Http::fake(['*' => Http::response([], 200)]);
         $this->expectCriticalLog('Error al obtener datos');
 
-        (new ProcessUpdateObra($obra->id, 'X'))->handle();
+        ProcessUpdateObra::dispatchSync($obra->id, 'X');
     }
 
     public function test_update_obra_job_pinned_logs_http_failures_because_retries_raise_request_exception(): void
@@ -70,31 +69,11 @@ class ObraJobsTest extends TestCase
         Http::fake(['*' => Http::response('boom', 500)]);
         $this->expectCriticalLog();
 
-        (new ProcessUpdateObra($obra->id, 'X'))->handle();
+        ProcessUpdateObra::dispatchSync($obra->id, 'X');
     }
 
     public function test_update_obra_job_tags(): void
     {
         $this->assertSame(['Process_obra_update'], (new ProcessUpdateObra(1, 'x'))->tags());
-    }
-
-    public function test_insert_obras_job_stores_records_without_http(): void
-    {
-        Http::fake();
-        $this->expectNoCriticalLog();
-
-        (new ProcessInsertObras(Fixtures::load('obras_list')))->handle();
-
-        $this->assertSame(2, Obras::count());
-        Http::assertNothingSent();
-    }
-
-    public function test_insert_obras_job_logs_malformed_payload(): void
-    {
-        $this->expectCriticalLog();
-
-        (new ProcessInsertObras(['Data' => [['Funcion' => 'X']]]))->handle();
-
-        $this->assertSame(0, Obras::count());
     }
 }

@@ -2,27 +2,19 @@
 
 namespace App\Jobs;
 
-use App\Exceptions\DataHandlerException;
+use App\Jobs\Concerns\ReportsScrapeFailures;
+use App\Scraping\Application\UseCase\LocateObra;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-use App\Services\HttpClient;
-use App\Services\GeobraEndpoint;
-use App\Services\Reporting;
-
 class ProcessGeobra implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, ReportsScrapeFailures;
 
-    /**
-     * Create a new job instance.
-    */
-    /**
-     * ID de obra, table obras
-     */
+    /** ID de obra, table obras */
     protected $id;
     protected $codeUnique;
 
@@ -32,27 +24,9 @@ class ProcessGeobra implements ShouldQueue
         $this->codeUnique = $codeUnique;
     }
 
-    /**
-     * Execute the job.
-    */
-
-    public function handle(): void
+    public function handle(LocateObra $locate): void
     {
-        try {
-            $geobra = new GeobraEndpoint(new HttpClient());
-     
-            $geobra->configureHttpClient(3, 300, 300);
-            $geobra->changeParams(['where' => $this->codeUnique]);
-            $response = $geobra->fetchValidateResponse();
-        
-            if ($response === null) {
-                throw new DataHandlerException('Geobra Job: Fallo al obtener datos para el codigo de inversion con id :' . $this->codeUnique . '. Es posible que no existan registros en el portal de geoinvierte.');
-            }
-            $response['obras_id'] = $this->id;
-            $geobra->store($response);
-        } catch (\Exception $e) {
-            Reporting::loggin($e, 100);
-        }
+        $this->guarded(fn () => $locate->handle($this->id, $this->codeUnique));
     }
 
     public function tags(): array

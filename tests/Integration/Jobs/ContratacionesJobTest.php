@@ -22,7 +22,7 @@ class ContratacionesJobTest extends TestCase
         Http::fake(['*' => Http::response(Fixtures::load('contrataciones'), 200)]);
         $this->expectNoCriticalLog();
 
-        (new ProcessContrataciones($obra->id, 294474, 'store'))->handle();
+        ProcessContrataciones::dispatchSync($obra->id, 294474, 'store');
 
         $this->assertCount(2, Contrataciones::where('obra_id', $obra->id)->firstOrFail()->contrataciones);
         Http::assertSent(fn (Request $r) => $r->method() === 'POST'
@@ -36,7 +36,7 @@ class ContratacionesJobTest extends TestCase
         Contrataciones::create(['obra_id' => $obra->id, 'contrataciones' => [['NUM_CONTRATO' => 'VIEJO']]]);
         Http::fake(['*' => Http::response(Fixtures::load('contrataciones'), 200)]);
 
-        (new ProcessContrataciones($obra->id, '294474', 'UPDATE'))->handle();
+        ProcessContrataciones::dispatchSync($obra->id, '294474', 'UPDATE');
 
         $this->assertSame(1, Contrataciones::where('obra_id', $obra->id)->count());
         $stored = Contrataciones::where('obra_id', $obra->id)->first()->contrataciones;
@@ -50,7 +50,7 @@ class ContratacionesJobTest extends TestCase
         Http::fake(['*' => Http::response([], 200)]);
         $this->expectNoCriticalLog();
 
-        (new ProcessContrataciones($obra->id, 294474, 'store'))->handle();
+        ProcessContrataciones::dispatchSync($obra->id, 294474, 'store');
 
         $this->assertSame(0, Contrataciones::count());
     }
@@ -61,7 +61,7 @@ class ContratacionesJobTest extends TestCase
         Http::fake(['*' => Http::response(Fixtures::load('contrataciones'), 200)]);
         $this->expectCriticalLog('Metodo no encontrado');
 
-        (new ProcessContrataciones($obra->id, 294474, 'purge'))->handle();
+        ProcessContrataciones::dispatchSync($obra->id, 294474, 'purge');
 
         $this->assertSame(0, Contrataciones::count());
     }
@@ -72,7 +72,7 @@ class ContratacionesJobTest extends TestCase
         Http::fake(['*' => Http::response('boom', 503)]);
         $this->expectCriticalLog();
 
-        (new ProcessContrataciones($obra->id, 294474, 'store'))->handle();
+        ProcessContrataciones::dispatchSync($obra->id, 294474, 'store');
     }
 
     public function test_tags(): void
