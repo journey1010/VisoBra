@@ -1,66 +1,144 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Visor de Obras
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+<p>
+  <img src="https://img.shields.io/badge/PHP-8.3-777BB4?logo=php&logoColor=white" alt="PHP 8.3">
+  <img src="https://img.shields.io/badge/Laravel-11-FF2D20?logo=laravel&logoColor=white" alt="Laravel 11">
+  <img src="https://img.shields.io/badge/Horizon-5-FF2D20?logo=laravel&logoColor=white" alt="Horizon 5">
+  <img src="https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white" alt="MySQL 8">
+  <img src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white" alt="Redis">
+  <img src="https://img.shields.io/badge/licencia-MIT-green" alt="Licencia MIT">
 </p>
 
-## About Laravel
+Visor de Obras recopila de forma automática las obras de infraestructura ejecutadas por el Gobierno Nacional, el Gobierno Regional de Loreto y las municipalidades de la región, y las unifica en un solo lugar.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Está pensado para dos públicos:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Funcionarios del gobierno**, que necesitan consultar y dar seguimiento a obras.
+- **Ciudadanos**, que requieren información sobre obras en su zona.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Sitio en producción: <https://visobra.regionloreto.gob.pe>
 
-## Learning Laravel
+## Cómo funciona
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Los datos provienen de los servicios públicos del Ministerio de Economía y Finanzas (MEF) y de la cartografía del Ministerio de Economía (MINECO). El sistema consume estas fuentes de forma programada, normaliza los campos y los guarda en MySQL.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+| Fuente | Qué aporta | Frecuencia |
+|---|---|---|
+| Consulta avanzada de inversiones (MEF, Invierte.pe) | Listado de proyectos de inversión de Loreto: código SNIP, código único, montos, situación, responsables, avance presupuestal | Semanal (búsqueda de obras nuevas) |
+| Detalle SSI (MEF) | Ficha detallada de cada obra: programa, función, costo actualizado, devengados, fechas | Semanal (actualización de obras activas) |
+| Contrataciones SEACE (MEF) | Procesos de contratación, contratistas, montos y enlaces a contratos | Semanal |
+| Reporte de fotos F12B (MEF) | Hasta cuatro fotografías por obra | Semanal |
+| Reporte Excel SSI (MEF) | Archivo Excel con el universo de obras del departamento | Semanal |
+| Geoportal de cartografía PIP (MINECO) | Ubicación geográfica (departamento, provincia, distrito, coordenadas) | Bajo demanda |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Las consultas a las fuentes se hacen en colas de trabajo. Cada respuesta se valida contra las claves esperadas antes de guardar, para detectar cambios de formato en el origen.
 
-## Laravel Sponsors
+## Stack tecnológico
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- PHP 8.3
+- Laravel (framework base)
+- MySQL: base de datos principal
+- Redis: colas y tareas programadas
+- Laravel Horizon: monitoreo de colas
+- Spatie Simple Excel: lectura de archivos Excel
 
-### Premium Partners
+## Requisitos
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+- PHP 8.3 o superior, con las extensiones habituales de Laravel
+- Composer
+- MySQL 8
+- Redis
+- Node.js y npm (si se compilan assets)
 
-## Contributing
+## Instalación local
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+git clone <url-del-repositorio> visobra
+cd visobra
 
-## Code of Conduct
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Configura en `.env` la conexión a MySQL y Redis:
 
-## Security Vulnerabilities
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=visobra
+DB_USERNAME=usuario
+DB_PASSWORD=clave
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+QUEUE_CONNECTION=redis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
 
-## License
+SCRAPING_SUPPORT_EMAIL=soporteapps@regionloreto.gob.pe
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Luego ejecuta:
+
+```bash
+php artisan migrate
+php artisan horizon
+```
+
+Horizon queda atendiendo las colas. En otra terminal, o en producción mediante supervisor o systemd, debe correr el planificador de tareas.
+
+## Tareas programadas
+
+El planificador está definido en `routes/console.php`. Todas las tareas usan la zona horaria `America/Lima`.
+
+| Comando | Programación | Descripción |
+|---|---|---|
+| `app:search-new-obras` | Semanal | Busca obras nuevas en el MEF y las agrega a la base de datos |
+| `app:update-obra` | Lunes 01:00 | Actualiza las obras con estado de inversión activo |
+| `app:update-contrataciones` | Lunes 01:00 | Actualiza las contrataciones |
+| `app:update-fotos` | Lunes 01:00 | Actualiza las fotos de las obras |
+| `app:clean-logs` | Miércoles 01:00 | Elimina registros de logs antiguos |
+| `app:process-excel` | Jueves 01:00 | Procesa el archivo Excel de obras |
+| `app:process-ofi-mef` | Jueves 04:00 | Procesa los datos de detalle SSI |
+| `horizon:snapshot` | Cada 5 minutos | Registra métricas de Horizon |
+
+Para que el planificador se ejecute, agrega al cron del servidor:
+
+```cron
+* * * * * cd /ruta/a/visobra && php artisan schedule:run >> /dev/null 2>&1
+```
+
+### Ejecución manual
+
+```bash
+php artisan app:search-new-obras
+php artisan app:update-obra
+php artisan app:update-contrataciones
+php artisan app:update-fotos
+php artisan app:process-excel
+php artisan app:process-ofi-mef
+php artisan app:reloadGeobra
+php artisan app:contrataciones {snip}
+```
+
+## Estructura del código
+
+El scraping sigue una arquitectura por capas en `app/Scraping/`:
+
+- `Domain/`: definición de las fuentes (`Sources.php`), mapeo de campos y validación de respuestas.
+- `Application/`: casos de uso (descubrir obras nuevas, sincronizar contrataciones y fotos, etc.) y sus puertos (interfaces).
+- `Infrastructure/`: implementaciones concretas (cliente HTTP, repositorios Eloquent, lector de Excel, reporte de fallos por correo).
+
+Los trabajos en cola están en `app/Jobs/` y los comandos en `app/Console/Commands/`.
+
+Si una fuente cambia su formato o deja de responder, el fallo se registra y se notifica por correo a la dirección configurada en `SCRAPING_SUPPORT_EMAIL`.
+
+## Pruebas
+
+```bash
+php artisan test
+```
+
+## Licencia
+
+Este proyecto está construido sobre Laravel, que es software libre bajo la [licencia MIT](https://opensource.org/licenses/MIT).
