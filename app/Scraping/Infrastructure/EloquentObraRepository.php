@@ -11,10 +11,15 @@ use App\Models\Programa;
 use App\Models\Sector;
 use App\Models\Subprograma;
 use App\Scraping\Application\Port\ObraRepository;
+use App\Services\TerritoryCenters;
 use Illuminate\Support\Facades\DB;
 
 final class EloquentObraRepository implements ObraRepository
 {
+    public function __construct(private TerritoryCenters $centers)
+    {
+    }
+
     public function findIdBySnip(string|int $snip): ?int
     {
         return Obras::where('codigo_snip', $snip)->value('id');
@@ -124,6 +129,8 @@ final class EloquentObraRepository implements ObraRepository
             'distrito' => $distrito,
             'coordenadas' => $coordinates,
         ]);
+
+        $this->centers->forget();
     }
 
     public function idsWithoutLocation(): array
@@ -145,6 +152,8 @@ final class EloquentObraRepository implements ObraRepository
             ->update([
                 'coordenadas' => DB::raw("ST_GeomFromText(CONCAT('POINT(', ST_Y(coordenadas), ' ', ST_X(coordenadas), ')'))"),
             ]);
+
+        $this->centers->forget();
     }
 
     public function createMissing(array $rows): void

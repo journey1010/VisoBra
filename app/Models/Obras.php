@@ -322,8 +322,6 @@ class Obras extends Model
         $query = DB::table('geo_obra as g')
                 ->select(
                     'g.provincia',
-                    DB::raw('ST_X(g.coordenadas) as lon'),
-                    DB::raw('ST_Y(g.coordenadas) as lat'),
                     DB::raw('COUNT(*) + SUM(CASE WHEN g.provincia like "%todos%" THEN 1 ELSE 0 END) AS total_items')
                 )
                 ->join('provinces as p', 'p.name', '=', 'g.provincia')
@@ -334,17 +332,12 @@ class Obras extends Model
             $query->where('o.nivel_gobierno', '=', $nivelGobierno);
         }
 
-        switch($estado){
-            case 'ACTIVO':
-                $query->where('o.estado_inversion', '=', 'ACTIVO');
-                break;
-            case 'CERRADO':
-                $query->where('o.estado_inversion', '=', 'CERRADO');
-                break;
-            default:
-                return $query->groupBy('g.provincia')->get();
+        if (in_array($estado, ['ACTIVO', 'CERRADO'], true)) {
+            $query->where('o.estado_inversion', '=', $estado);
         }
-        return $query->groupBy('g.provincia')->get();
+
+        return app(\App\Services\TerritoryCenters::class)
+            ->attach($query->groupBy('g.provincia')->get(), \App\Services\TerritoryCenters::PROVINCIA);
     }
 
     public static function totalDistrito(?string $nivelGobierno, string $estado): Collection
@@ -352,8 +345,6 @@ class Obras extends Model
         $query = DB::table('geo_obra as g')
         ->select(
             'g.distrito',
-            DB::raw('ST_X(g.coordenadas) as lon'),
-            DB::raw('ST_Y(g.coordenadas) as lat'),
             DB::raw('COUNT(*) + SUM(CASE WHEN g.distrito like "%todos%" THEN 1 ELSE 0 END) AS total_items')
         )
         ->join('districts as d', 'd.name', '=', 'g.distrito')
@@ -364,16 +355,11 @@ class Obras extends Model
             $query->where('o.nivel_gobierno', '=', $nivelGobierno);
         }
 
-        switch($estado){
-            case 'ACTIVO':
-                $query->where('o.estado_inversion', '=', 'ACTIVO');
-                break;
-            case 'CERRADO':
-                $query->where('o.estado_inversion', '=', 'CERRADO');
-                break;
-            default:
-                return $query->groupBy('g.distrito')->get();
+        if (in_array($estado, ['ACTIVO', 'CERRADO'], true)) {
+            $query->where('o.estado_inversion', '=', $estado);
         }
-        return $query->groupBy('g.distrito')->get();
+
+        return app(\App\Services\TerritoryCenters::class)
+            ->attach($query->groupBy('g.distrito')->get(), \App\Services\TerritoryCenters::DISTRITO);
     }
 }
