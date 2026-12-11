@@ -2,11 +2,12 @@
 
 namespace App\Services;
 use App\Services\Contracts\DataHandler;
+use App\Services\Contracts\ScrapingEndpoint;
 use App\Exceptions\DataHandlerException;
 use Exception; 
 use App\Models\Fotos;
 
-class FotoEndpoint implements DataHandler
+class FotoEndpoint implements DataHandler, ScrapingEndpoint
 {
     public $url = 'https://ofi5.mef.gob.pe/inviertews/Dashboard/traeInformF12B_CU';
 
@@ -35,6 +36,27 @@ class FotoEndpoint implements DataHandler
         foreach($data as $key => $value){
             $this->params[$key] = $value;
         }
+    }
+
+
+    public function getUrl(): string
+    {
+        return $this->url;
+    }
+
+    public function getMethod(): string
+    {
+        return $this->method;
+    }
+
+    public function getParams(): array
+    {
+        return $this->params;
+    }
+
+    public function getExpectedKeys(): array
+    {
+        return $this->dataHoped;
     }
 
     public function configureHttpClient(?int $retry = 3, ?int $sleep=100, ?int $timeout = 30): void

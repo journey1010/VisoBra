@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Services\Contracts\DataHandler;
+use App\Services\Contracts\MapsObraFields;
+use App\Services\Contracts\ScrapingEndpoint;
 use App\Exceptions\DataHandlerException;
 use App\Models\Obras;
 use App\Models\Funcion;
@@ -10,7 +12,7 @@ use App\Models\Sector;
 use App\Models\Subprograma;
 use App\Models\Programa;
 
-class ObrasSsiEndpoint implements DataHandler
+class ObrasSsiEndpoint implements DataHandler, ScrapingEndpoint, MapsObraFields
 {
     /**
      * Attributes for endpoint obras 
@@ -64,6 +66,32 @@ class ObrasSsiEndpoint implements DataHandler
     public function __construct($http)
     {
         $this->http = $http;
+    }
+
+
+    public function getUrl(): string
+    {
+        return $this->url;
+    }
+
+    public function getMethod(): string
+    {
+        return $this->method;
+    }
+
+    public function getParams(): array
+    {
+        return $this->params;
+    }
+
+    public function getExpectedKeys(): array
+    {
+        return array_keys($this->dataHoped);
+    }
+
+    public function getFieldMap(): array
+    {
+        return $this->dataHoped;
     }
 
     public function configureHttpClient(?int $retry = 3, ?int $sleep=100, ?int $timeout = 30): void

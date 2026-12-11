@@ -5,10 +5,11 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use App\Models\Geobra;
 use App\Services\Contracts\DataHandler;
+use App\Services\Contracts\ScrapingEndpoint;
 use App\Exceptions\DataHandlerException;
 use Exception;
 
-class GeobraEndpoint implements DataHandler
+class GeobraEndpoint implements DataHandler, ScrapingEndpoint
 {
     /**
      * datos de consumo de endpoint
@@ -45,6 +46,26 @@ class GeobraEndpoint implements DataHandler
         $this->http = $http;
     }
 
+    public function getUrl(): string
+    {
+        return $this->setUrl(0);
+    }
+
+    public function getMethod(): string
+    {
+        return $this->method;
+    }
+
+    public function getParams(): array
+    {
+        return $this->params;
+    }
+
+    public function getExpectedKeys(): array
+    {
+        return $this->dataHoped;
+    }
+
     public function configureHttpClient(?int $retry = 3, ?int $sleep=100, ?int $timeout = 30): void
     {
         $this->http->config($retry, $sleep, $timeout, $this->headers);
@@ -71,7 +92,7 @@ class GeobraEndpoint implements DataHandler
      * 
      * Ejecuta una llamada al endpoint de geoinvierte. Comprueba la respuesta para validar el formato de datos esperado
      */
-    public function fetchValidResponse(): ?array
+    public function fetchValidateResponse(): ?array
     {
         for ($i = 0; $i <= 1; $i++) {
             $response = $this->http->makeRequest(

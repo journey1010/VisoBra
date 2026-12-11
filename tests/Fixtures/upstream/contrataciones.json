@@ -1,0 +1,20 @@
+[
+  {
+    "FEC_CONVOCATORIA": "2024-01-10",
+    "NUM_CONTRATO": "CT-001",
+    "DES_PROCESO": "LP-001",
+    "FEC_SUSCRIPCION": "2024-02-01",
+    "NOM_CONTRATISTA": "CONSTRUCTORA SAC",
+    "URL_CONTRATO": "https://example.test/ct-001.pdf",
+    "MTO_TOTAL": 1200000.0
+  },
+  {
+    "FEC_CONVOCATORIA": "2024-03-10",
+    "NUM_CONTRATO": "CT-002",
+    "DES_PROCESO": "AS-002",
+    "FEC_SUSCRIPCION": "2024-04-01",
+    "NOM_CONTRATISTA": "SUPERVISORA SAC",
+    "URL_CONTRATO": "https://example.test/ct-002.pdf",
+    "MTO_TOTAL": 80000.0
+  }
+]

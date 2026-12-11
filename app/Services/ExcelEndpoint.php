@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Services\Contracts\DataHandler;
+use App\Services\Contracts\ScrapingEndpoint;
 use App\Services\SpreedSheetHandler;
 use Illuminate\Support\LazyCollection;
 use App\Models\Obras;
@@ -11,7 +12,7 @@ use App\Models\Metadata;
 use App\Exceptions\DataHandlerException;
 use Exception;
 
-class ExcelEndpoint implements DataHandler
+class ExcelEndpoint implements DataHandler, ScrapingEndpoint
 {
     protected $http;
 
@@ -46,6 +47,26 @@ class ExcelEndpoint implements DataHandler
         foreach($data as $key => $value){
             $this->params[$key] = $value;
         }
+    }
+
+    public function getUrl(): string
+    {
+        return $this->url;
+    }
+
+    public function getMethod(): string
+    {
+        return $this->method;
+    }
+
+    public function getParams(): array
+    {
+        return $this->params;
+    }
+
+    public function getExpectedKeys(): array
+    {
+        return ['vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
     }
 
     public function configureHttpClient(?int $retry = 3, ?int $sleep=100, ?int $timeout = 100): void

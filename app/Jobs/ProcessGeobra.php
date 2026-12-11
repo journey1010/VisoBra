@@ -43,7 +43,7 @@ class ProcessGeobra implements ShouldQueue
      
             $geobra->configureHttpClient(3, 300, 300);
             $geobra->changeParams(['where' => $this->codeUnique]);
-            $response = $geobra->fetchValidResponse();
+            $response = $geobra->fetchValidateResponse();
         
             if ($response === null) {
                 throw new DataHandlerException('Geobra Job: Fallo al obtener datos para el codigo de inversion con id :' . $this->codeUnique . '. Es posible que no existan registros en el portal de geoinvierte.');
